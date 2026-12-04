@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""昇揚 每週社群輪播圖產生器（長文版：每張字多，貼文文字＝圖文內容）
+"""昇揚 每週社群輪播圖產生器（長文版：圖上字多；FB／IG／Threads 貼文文字各寫一版）
 用法: python3 -I build_long.py spec.json outdir
-輸出: outdir/<prefix>_1..5.png 與 outdir/texts.json（FB/IG 貼文文字，由同一份 spec 產生，與圖上文字一致）
+輸出: outdir/<prefix>_1..5.png、<prefix>_threads_1.png 與 outdir/texts.json（fb / ig / threads / threads_reply）
 每篇: 封面 / 內文頁（每頁 標籤+小標+段落）/ 聯絡頁（固定）
 """
 import json, sys, os, subprocess
@@ -9,28 +9,26 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_week import qr_uri, last, sp, tag, GOLD
 P = lambda t: f'<div style="font-size:40px;line-height:1.7;color:#E6E2D8;margin-top:36px">{t}</div>'
 
-def cover(p):
+def captions(p):
+    """三平台貼文文字：由 spec 的 captions 欄位提供，這裡只檢查"""
+    c = p["captions"]
+    out = {k: c[k].strip() for k in ("fb", "ig", "threads", "threads_reply")}
+    for k, v in out.items():
+        assert v, f"{p['file_prefix']}: captions.{k} 是空的"
+        limit = {"ig": 2200, "threads": 500, "threads_reply": 500}.get(k)
+        assert not limit or len(v) <= limit, f"{p['file_prefix']}: captions.{k} 超過 {limit} 字（{len(v)}）"
+    return out
+
+def cover(p, swipe=True):
+    more = f'<br><b style="color:{GOLD}">滑動看完整內容 →</b>' if swipe else ''
     return (sp(150) + tag(p["label"]) + f'<div class=h1 style="font-size:84px">{p["title_html"]}</div>'
-            f'<div class=sub>{p["sub"]}<br><b style="color:{GOLD}">滑動看完整內容 →</b></div>')
+            f'<div class=sub>{p["sub"]}{more}</div>')
 
 def page(pg):
     h = sp(70) + tag(pg["tag"]) + f'<div class=h2 style="font-size:54px">{pg["heading"]}</div>'
     for t in pg["paras"]:
         h += P(t)
     return h
-
-def contact_text(region):
-    return (f"想了解{region}的參展方式？\n詳情請洽昇揚展覽\nLINE：@225imowp（https://lin.ee/ldTgBgo）\n官網洽詢：https://sunriseexpo.com/contact/")
-
-def post_text(p, ig=False):
-    out = [f"【{p['label'].split('｜')[0]}】{p['title']}", "", p["sub"]]
-    for pg in p["pages"]:
-        out += ["", f"■ {pg['heading']}"] + pg["paras"]
-    out += ["", contact_text(p["region"]), "", p["src"], "", p["hashtags"]]
-    t = "\n".join(out)
-    if ig:  # IG 文字不放可點擊連結
-        t = t.replace("LINE：@225imowp（https://lin.ee/ldTgBgo）", "LINE：@225imowp").replace("官網洽詢：https://sunriseexpo.com/contact/", "官網洽詢：sunriseexpo.com/contact")
-    return t
 
 def main(spec_path, out):
     spec = json.load(open(spec_path, encoding="utf-8")); uri = qr_uri()
@@ -43,7 +41,9 @@ def main(spec_path, out):
             slides.append(s)
         slides.append({"html": last(p["region"], uri)})
         posts.append({"key": p["file_prefix"], "slides": slides})
-        texts[p["file_prefix"]] = {"fb": post_text(p), "ig": post_text(p, True), "n_slides": len(slides)}
+        # Threads 單張封面：不寫「滑動看完整內容」、不顯示頁碼
+        posts.append({"key": p["file_prefix"] + "_threads", "slides": [{"html": cover(p, swipe=False) + "<style>.foot span+span{display:none}</style>"}]})
+        texts[p["file_prefix"]] = captions(p)
     os.makedirs(out, exist_ok=True)
     tmp = os.path.join(out, "_render.json")
     json.dump({"posts": posts}, open(tmp, "w", encoding="utf-8"), ensure_ascii=False)
