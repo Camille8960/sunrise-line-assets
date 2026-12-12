@@ -14,6 +14,12 @@
 - spec 每篇欄位：`file_prefix`、`region`、`label`、`title`、`title_html`、`fb_title`、`fb_rows`（3 列 [小標, 重點]）、`ig_slides`（3 張 `{tag, big, head, note}`）、`src`、`hashtags`、`captions`。範例：`social/tools/spec_2026-12-08-long.json`。不再使用 `sub`、`pages`、Threads 封面。
 - 產圖仍用 `social/tools/build_long.py`。
 
+## 圖片規則（Camille 2026-12-12 再次確認，每週都要照做）
+- **FB 與 IG 的圖完全不同，不可共用：** FB 只放 1 張重點圖 `<prefix>_fb.png`；IG 放 5 張大字輪播 `<prefix>_ig_1..5.png`（封面、3 張各一個大數字重點、聯絡頁）。Threads 目前不做。
+- **FB 與 IG 的文字也不同：** FB 完整長文，不可照搬圖上句子，要補圖上沒有的背景與前因後果（只寫來源有說明的）；IG 只有 2–3 行短句。
+- **一律用 `social/tools/build_long.py` 與 `ig_slides`／`fb_rows` 欄位（範例 `spec_2026-12-15-long.json`），不要做「FB 與 IG 共用 5 張長文圖」的舊版（12/4 版已作廢）。**
+- 排程指令的寫法若與本節衝突，以本節為準。
+
 ## 定位（Camille 的方向，優先於舊版）
 - 目標是給台灣 B2B 科技廠商**有用的海外市場資訊**，讓人想追蹤；**不是一直賣展**。
 - 先講市場發生什麼事，展會只在最後帶一點，三篇裡最多一篇的**文字**提到展會名稱、日期與連結。
